@@ -62,29 +62,33 @@ function Leg({ step, hip, stance, back = false }: LegProps) {
   );
 }
 
+// Keep the two curved jaws attached to the wrist. The lower jaw curls
+// inward while the other pivots upright, following the lifter's thumb.
+function Claw({ angle, signal }: { angle: number; signal: number }) {
+  const fold = Math.max(0, (signal - 0.55) / 0.45);
+  return (
+    <g transform={`translate(3.67 24.25) rotate(${-90 + (90 - angle) * fold})`}>
+      <g fill="none" strokeWidth="3.6">
+        <path d={`M6 0Q${6 - 2 * fold} ${-9 + 5 * fold} ${-4 + 5 * fold} ${-4 - 8 * fold}`} />
+        <path
+          d={`M6 0Q6 9 ${-4 - 2 * fold} ${4 - fold}
+          q${-3 * fold} ${-6 * fold} ${2 * fold} ${-6 * fold}h${5 * fold}`}
+        />
+      </g>
+      <g opacity={fold}>
+        <circle cx="2" r="2.4" fill="var(--accent)" strokeWidth="1.5" />
+        <path d="M-10-8l-3-3M-4-13l-1-4M7-12l3-3" stroke="var(--accent)" strokeWidth="2" />
+      </g>
+    </g>
+  );
+}
+
 function Arm({ side, angle, signal = 0 }: { side: number; angle: number; signal?: number }) {
   return (
     <g transform={`translate(${side * 13} 50) rotate(${angle})`}>
       <path d="M0 0v13l5 8" strokeWidth="6" />
       <circle r="5" />
-      <g transform="translate(3.67 24.25)">
-        {signal > 0.65 ? (
-          <g transform={`rotate(${-angle})`}>
-            <rect x="-7" y="-6" width="13" height="13" rx="3" fill="#d8d6cc" />
-            <path d="M0-6v-8h4v8M-7-2H0M-7 2H0" strokeWidth="2" />
-            <path d="M-11-8l-3-3M-5-13l-2-4M9-10l3-4" stroke="var(--accent)" strokeWidth="2.4" />
-          </g>
-        ) : (
-          <circle
-            r="6"
-            strokeWidth="3.5"
-            pathLength="360"
-            strokeDasharray="260 360"
-            transform="rotate(128)"
-            fill="none"
-          />
-        )}
-      </g>
+      <Claw angle={angle} signal={signal} />
     </g>
   );
 }
@@ -110,7 +114,7 @@ function CelebrationStars({ progress }: { progress: number }) {
 function Speech({ opacity }: { opacity: number }) {
   if (opacity === 0) return null;
   return (
-    <g opacity={opacity} transform={`translate(-48 ${5 * (1 - opacity)}) scale(.875)`}>
+    <g opacity={opacity} transform={`translate(-61 ${5 * (1 - opacity) - 2}) scale(.875)`}>
       <path
         d="M-134-2C-150-4-150-24-135-26
            Q-128-39-111-32Q-98-44-80-34Q-64-44-49-33
@@ -143,7 +147,8 @@ export default function Robot({
   visibility,
   engines,
   blink,
-  cheer,
+  raised,
+  smile,
   celebration,
   speech,
   signal,
@@ -159,7 +164,6 @@ export default function Robot({
   const stance = landing * landing * (3 - 2 * landing);
   const bob = -19 - 2 * Math.sin(phase * Math.PI) ** 2 - 6 * stance;
   const swing = 32 * Math.cos(step * Math.PI) * (1 - stance);
-  const raised = cheer - signal;
   const hip = 69 + bob;
   return (
     <g>
@@ -202,7 +206,7 @@ export default function Robot({
           </g>
           <Arm
             side={-1}
-            angle={-swing + 28 * stance + 104 * raised + 82 * signal}
+            angle={-swing + 28 * stance + 104 * raised + 79 * signal}
             signal={signal}
           />
         </g>
@@ -235,7 +239,7 @@ export default function Robot({
               opacity={build.power}
               transform={`translate(${-4 * stance - 6.5 * look} ${nod})`}
               d={
-                cheer > 0.5
+                smile > 0.5
                   ? 'M-4 29q3-6 6 0m5 0q3-6 6 0'
                   : `M0 ${25 + 2.5 * blink}v${5 - 5 * blink}m11 -${5 - 5 * blink}v${5 - 5 * blink}`
               }
