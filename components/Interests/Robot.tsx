@@ -1,3 +1,5 @@
+import Assembly, { assembly } from './Assembly';
+import { Space, Thrusters } from './Space';
 import Sparkle from './Sparkle';
 import type { sequence } from './sequence';
 
@@ -61,26 +63,25 @@ function Leg({ step, hip, stance, back = false }: LegProps) {
 }
 
 function Arm({ side, angle, signal = 0 }: { side: number; angle: number; signal?: number }) {
-  const closed = Math.max(0, 2 * signal - 1);
   return (
     <g transform={`translate(${side * 13} 50) rotate(${angle})`}>
       <path d="M0 0v13l5 8" strokeWidth="6" />
       <circle r="5" />
-      <g transform="translate(3.67 24.25)" fill="none">
-        {/* Close both tips of the existing claw into an O at full reach. */}
-        <circle
-          r="6"
-          strokeWidth="3.5"
-          pathLength="360"
-          strokeDasharray={`${260 + 100 * closed} 360`}
-          transform={`rotate(${128 - 50 * closed})`}
-        />
-        {closed > 0 && (
-          <path
-            d="M-8 9l-3 4M0 12v5M8 9l3 4"
-            opacity={closed}
-            stroke="var(--accent)"
-            strokeWidth="2.4"
+      <g transform="translate(3.67 24.25)">
+        {signal > 0.65 ? (
+          <g transform={`rotate(${-angle})`}>
+            <rect x="-7" y="-6" width="13" height="13" rx="3" fill="#d8d6cc" />
+            <path d="M0-6v-8h4v8M-7-2H0M-7 2H0" strokeWidth="2" />
+            <path d="M-11-8l-3-3M-5-13l-2-4M9-10l3-4" stroke="var(--accent)" strokeWidth="2.4" />
+          </g>
+        ) : (
+          <circle
+            r="6"
+            strokeWidth="3.5"
+            pathLength="360"
+            strokeDasharray="260 360"
+            transform="rotate(128)"
+            fill="none"
           />
         )}
       </g>
@@ -135,6 +136,12 @@ function Speech({ opacity }: { opacity: number }) {
 
 export default function Robot({
   step,
+  clock,
+  flight,
+  stairs,
+  space,
+  visibility,
+  engines,
   blink,
   cheer,
   celebration,
@@ -143,10 +150,11 @@ export default function Robot({
   look,
   nod,
 }: ReturnType<typeof sequence>['robot']) {
+  const build = assembly(clock);
   const index = Math.floor(step);
   const phase = step - index;
   // Settle into a two-foot stance over the last half-step. Hold it through
-  // the celebration and the wait for the switch, then ease back into motion.
+  // the celebration, then lift both feet together for takeoff.
   const landing = Math.max(0, 1 - 2 * Math.abs(step));
   const stance = landing * landing * (3 - 2 * landing);
   const bob = -19 - 2 * Math.sin(phase * Math.PI) ** 2 - 6 * stance;
@@ -165,53 +173,77 @@ export default function Robot({
         </pattern>
       </defs>
 
-      <Stairs phase={phase} index={index} base={top} />
-      <Leg step={step} hip={hip} stance={stance} back />
-      <Leg step={step} hip={hip} stance={stance} />
-      <g transform={`translate(0 ${bob})`}>
-        <Arm side={1} angle={swing - 12 * stance - 110 * raised} />
-        <rect x="-7" y="34" width="14" height="14" fill={ink} />
-        <rect x="-15" y="43" width="30" height="28" rx="6" />
-        <g transform={`translate(${-4 * look} 0)`}>
-          <path d="M4 57h6M4 62h6" />
-          <circle cx="7" cy="51" r="2.4" fill="var(--accent)" stroke="none" />
+      <Assembly pose={build} />
+      <g opacity={stairs}>
+        <Stairs phase={phase} index={index} base={top} />
+      </g>
+      <Space amount={space} flight={flight} time={clock} />
+      <g
+        opacity={visibility}
+        transform={`translate(${-151 * flight ** 1.5} ${27 - 49 * flight}) rotate(${-48 * Math.sin(Math.PI * flight)}) scale(${1 - 0.98 * flight}) translate(0 -27)`}
+      >
+        <Thrusters amount={engines} time={clock} />
+        <Leg step={step} hip={hip} stance={stance} back />
+        <Leg step={step} hip={hip} stance={stance} />
+        <g transform={`translate(0 ${bob + build.torso})`}>
+          <Arm side={1} angle={swing - 12 * stance - 110 * raised} />
+          <rect x="-7" y="34" width="14" height="14" fill={ink} />
+          <rect x="-15" y="43" width="30" height="28" rx="6" />
+          <g transform={`translate(${-4 * look} 0)`}>
+            <path d="M4 57h6M4 62h6" />
+            <circle
+              cx="7"
+              cy="51"
+              r="2.4"
+              fill="var(--accent)"
+              opacity={build.power}
+              stroke="none"
+            />
+          </g>
+          <Arm
+            side={-1}
+            angle={-swing + 28 * stance + 104 * raised + 82 * signal}
+            signal={signal}
+          />
         </g>
-        <Arm side={-1} angle={-swing + 28 * stance + 104 * raised + 82 * signal} signal={signal} />
-        <g
-          transform={`translate(${-1.5 * stance - 2 * look} ${2.5 * nod}) rotate(${swing / 12 - 11 * nod} 0 40)`}
-        >
-          <path d="M0 16 -3 7" />
-          <circle cx="-3" cy="6" r="3.8" fill="var(--accent)" />
-          <rect x="-19" y="15" width="41" height="25" rx="8" />
-          <rect
-            x={-10 - 3 * stance - 3 * look}
-            y={20 + nod}
-            width={29 - 5 * look}
-            height="15"
-            rx="6"
-            fill={ink}
-          />
-          <rect x="-22" y="23" width="6" height="10" rx="2" fill="#d8d6cc" opacity={1 - look} />
-          <rect
-            x={19 - 6 * look}
-            y="23"
-            width="6"
-            height="10"
-            rx="2"
-            fill="#d8d6cc"
-            opacity={stance}
-          />
-          <path
-            transform={`translate(${-4 * stance - 6.5 * look} ${nod})`}
-            d={
-              cheer > 0.5
-                ? 'M-4 29q3-6 6 0m5 0q3-6 6 0'
-                : `M0 ${25 + 2.5 * blink}v${5 - 5 * blink}m11 -${5 - 5 * blink}v${5 - 5 * blink}`
-            }
-            stroke={paper}
-            strokeWidth="2.6"
-            fill="none"
-          />
+        <g transform={`translate(${build.headX} ${bob + build.headY})`}>
+          <g
+            transform={`translate(${-1.5 * stance - 2 * look} ${2.5 * nod}) rotate(${swing / 12 - 11 * nod} 0 40)`}
+          >
+            <path d="M0 16 -3 7" />
+            <circle cx="-3" cy="6" r="3.8" fill="var(--accent)" />
+            <rect x="-19" y="15" width="41" height="25" rx="8" />
+            <rect
+              x={-10 - 3 * stance - 3 * look}
+              y={20 + nod}
+              width={29 - 5 * look}
+              height="15"
+              rx="6"
+              fill={ink}
+            />
+            <rect x="-22" y="23" width="6" height="10" rx="2" fill="#d8d6cc" opacity={1 - look} />
+            <rect
+              x={19 - 6 * look}
+              y="23"
+              width="6"
+              height="10"
+              rx="2"
+              fill="#d8d6cc"
+              opacity={stance}
+            />
+            <path
+              opacity={build.power}
+              transform={`translate(${-4 * stance - 6.5 * look} ${nod})`}
+              d={
+                cheer > 0.5
+                  ? 'M-4 29q3-6 6 0m5 0q3-6 6 0'
+                  : `M0 ${25 + 2.5 * blink}v${5 - 5 * blink}m11 -${5 - 5 * blink}v${5 - 5 * blink}`
+              }
+              stroke={paper}
+              strokeWidth="2.6"
+              fill="none"
+            />
+          </g>
         </g>
       </g>
       <CelebrationStars progress={celebration} />

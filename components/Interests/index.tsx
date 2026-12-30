@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import Circuit from './Circuit';
 import Athlete, { ideaText } from './Athlete';
 import Robot from './Robot';
 import { sequence } from './sequence';
@@ -10,7 +9,7 @@ export default function Interests({ paused }: { paused: boolean }) {
   const [width, setWidth] = useState(624);
   const [time, setTime] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const { robot, lights, athlete, press } = sequence(reducedMotion ? 7.75 : time, width);
+  const { robot, athlete } = sequence(reducedMotion ? 7.75 : time, width);
 
   // Keep the illustrated figures at a fixed height as the walking path grows.
   useEffect(() => {
@@ -69,13 +68,10 @@ export default function Interests({ paused }: { paused: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       role="img"
-      aria-label={`Niranjan types at a computer while a robotic arm installs a chip on a circuit board behind him. He changes into gym gear and thinks about AI and robotics while lifting weights. He presses a switch to start the robot’s climb. At the summit, the robot says “Hey, we won!” Niranjan gives a thumbs-up, the robot nods and signals OK, and Niranjan thinks “${ideaText}”`}
+      aria-label={`Niranjan types at a computer as a robotic arm builds a little robot. He changes into gym gear and thinks about AI and robotics while lifting. The robot climbs, celebrates with a mechanical thumbs-up and flies into space as Niranjan keeps lifting. He sets down his weights and thinks “${ideaText}”`}
     >
       <Athlete {...athlete} />
-      <g transform={`translate(${width / 2} 0)`}>
-        <Circuit lights={lights} press={press} />
-      </g>
-      <g transform={`translate(${width * 0.82} 0)`}>
+      <g transform={`translate(${robot.x} 0)`}>
         <Robot {...robot} />
       </g>
     </svg>
