@@ -34,6 +34,7 @@ export default function Desk() {
                 systems.
               </p>
               <p>I love lifting heavy weights at the gym and tinkering with circuits and code.</p>
+              <p>I’m an ardent devotee of Ganapati.</p>
               <p className={style.current}>
                 I run <a href={labs}>Nirus Labs</a> and write at <a href={blog}>CoderRocks</a>.
               </p>
