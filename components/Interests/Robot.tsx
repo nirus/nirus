@@ -11,7 +11,7 @@ const top = 76.5;
 // Both shoes use the same heights as the steps underneath them.
 function level(index: number) {
   if (index < -1) return index + 1;
-  return Math.max(0, index - 2);
+  return Math.max(0, index - 1);
 }
 
 function Stairs({ phase, index, base }: { phase: number; index: number; base: number }) {
@@ -135,6 +135,7 @@ function Speech({ opacity }: { opacity: number }) {
 
 export default function Robot({
   step,
+  blink,
   cheer,
   celebration,
   speech,
@@ -202,7 +203,11 @@ export default function Robot({
           />
           <path
             transform={`translate(${-4 * stance - 6.5 * look} ${nod})`}
-            d={cheer > 0.5 ? 'M-4 29q3-6 6 0m5 0q3-6 6 0' : 'M0 25v5m11-5v5'}
+            d={
+              cheer > 0.5
+                ? 'M-4 29q3-6 6 0m5 0q3-6 6 0'
+                : `M0 ${25 + 2.5 * blink}v${5 - 5 * blink}m11 -${5 - 5 * blink}v${5 - 5 * blink}`
+            }
             stroke={paper}
             strokeWidth="2.6"
             fill="none"

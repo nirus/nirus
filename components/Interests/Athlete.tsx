@@ -1,3 +1,5 @@
+import { Coat, Flask, Workbench } from './Experiment';
+import WorkoutThought from './WorkoutThought';
 import Sparkle from './Sparkle';
 import ThumbsUp from './ThumbsUp';
 import type { sequence } from './sequence';
@@ -41,7 +43,7 @@ function Dumbbell() {
   );
 }
 
-function Head({ profile }: { profile: number }) {
+function Head({ profile, glasses }: { profile: number; glasses: boolean }) {
   if (profile > 0.6) {
     return (
       <g transform="translate(2 -45) scale(.86)">
@@ -71,6 +73,13 @@ function Head({ profile }: { profile: number }) {
         strokeWidth="1.8"
       />
       <path d="M-7 4Q-4 4 2 0" fill="none" stroke={paper} strokeWidth="1.6" />
+      {glasses && (
+        <g strokeWidth="2.5">
+          <circle cx="-6.5" cy="12" r="5.4" />
+          <circle cx="6.5" cy="12" r="5.4" />
+          <path d="M-1 12h2M-6 12v1M7 12v1" />
+        </g>
+      )}
     </g>
   );
 }
@@ -163,7 +172,11 @@ function Leg({ side, pose, body }: LimbProps) {
   return (
     <g fill={side < 0 && profile > 0.6 ? shade : paper}>
       <g transform={`translate(${kneeX} ${kneeY}) rotate(${shin}) scale(1 ${length / 20})`}>
-        <path d="M-5-1Q-7 5-4 11L-3 21H3L5 2Q5-5-5-1Z" />
+        {pose.labCoat ? (
+          <path d="M-5-2H5L4 18H-4Z" fill={ink} />
+        ) : (
+          <path d="M-5-1Q-7 5-4 11L-3 21H3L5 2Q5-5-5-1Z" />
+        )}
         <path d="M-3.5 14h7" strokeWidth="1.7" />
       </g>
       <path d={`M${hipX} ${body.hip}L${kneeX} ${kneeY - 3}`} strokeWidth="13" />
@@ -206,7 +219,15 @@ function armPose(side: number, pose: Pose, body: Body) {
   let upper = mix(rack.upper, mix(-side * 14, upperWalk, profile), free);
   let lower = mix(rack.lower, mix(-side * 7, lowerWalk, profile), free);
 
-  if (side > 0 && pose.thumbsUp) {
+  if (pose.bench) {
+    // One hand swirls the flask while the other adjusts the scope.
+    const target =
+      side < 0
+        ? aim(-38 + 2 * Math.cos(4 * pose.clock) - x, 12 + 5 * Math.sin(4 * pose.clock) - y, -1)
+        : aim(47 - x, 42 - y, 1);
+    upper = mix(upper, target.upper, pose.bench);
+    lower = mix(lower, target.lower, pose.bench);
+  } else if (side > 0 && pose.thumbsUp) {
     // Lift the elbow toward the robot and bring the wrist up to face level.
     upper = mix(upper, -64, pose.thumbsUp);
     lower = mix(lower, -143, pose.thumbsUp);
@@ -224,7 +245,8 @@ function armPose(side: number, pose: Pose, body: Body) {
     -84,
     reach * Math.max(0, side),
   );
-  return { x, y, upper, lower, wrist: wrist * free };
+  const labWrist = side < 0 ? 10 * Math.cos(pose.clock * 4) : -68 + 23 * Math.sin(pose.clock * 4);
+  return { x, y, upper, lower, wrist: mix(wrist * free, labWrist, pose.bench) };
 }
 
 function Arm(props: LimbProps) {
@@ -235,19 +257,36 @@ function Arm(props: LimbProps) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${upper})`} fill={far ? shade : paper}>
       <g transform={`scale(${side} ${armLength / 18})`}>
-        <path d="M-6 2C-6-7 5-7 6 1Q7 5 5 8Q7 12 4 19Q1 23-4 19Q-7 13-6 8Z" />
-        <path d="M1 8Q4 8 5 6" strokeWidth="1.5" fill="none" />
+        {pose.labCoat ? (
+          <path d="M-7 1Q0-10 7 1L6 19H-6Z" />
+        ) : (
+          <>
+            <path d="M-6 2C-6-7 5-7 6 1Q7 5 5 8Q7 12 4 19Q1 23-4 19Q-7 13-6 8Z" />
+            <path d="M1 8Q4 8 5 6" strokeWidth="1.5" fill="none" />
+          </>
+        )}
       </g>
       <g transform={`translate(0 ${armLength}) rotate(${lower - upper})`}>
         <g transform={`scale(1 ${armLength / 18})`}>
-          <path d="M-4-1Q-7 2-4 11L-3 17H3L5 6Q6 1 4-1" />
-          <path d="M-3.5 13h7" strokeWidth="3" />
+          {pose.labCoat ? (
+            <path d="M-6-1Q0-5 6-1L5 15H-5Z M-5 11H5" />
+          ) : (
+            <>
+              <path d="M-4-1Q-7 2-4 11L-3 17H3L5 6Q6 1 4-1" />
+              <path d="M-3.5 13h7" strokeWidth="3" />
+            </>
+          )}
         </g>
         <g transform={`translate(0 ${armLength}) rotate(${wrist * (1 - gesture) - lower})`}>
+          {side < 0 && pose.bench > 0 && (
+            <g opacity={pose.bench}>
+              <Flask time={pose.clock} tilt={wrist} />
+            </g>
+          )}
           {!pose.grounded && <Dumbbell />}
           {gesture > 0.55 ? (
             <ThumbsUp amount={gesture} />
-          ) : pose.free > 0.55 ? (
+          ) : pose.free > 0.55 && pose.bench < 0.5 ? (
             <path d="M-3-3Q-5 1-3 5L0 6Q3 6 3 2Q6 1 3-3Z" strokeWidth="2" />
           ) : (
             <g>
@@ -276,7 +315,7 @@ function Torso({ pose, body }: { pose: Pose; body: Body }) {
         L${hipX + waist} 5L${hipX} 8Z`}
       />
       <g transform={`translate(${shoulder} ${23 - height}) rotate(${reach * 20})`}>
-        <Head profile={Math.max(profile, pose.thumbsUp)} />
+        <Head profile={Math.max(profile, pose.thumbsUp)} glasses={pose.labCoat} />
         <path
           transform={`translate(${profile * 8} 0) scale(${1 - profile} 1)`}
           d="M-7-8h4a5.8 5.8 0 1 1 6 0h4"
@@ -303,6 +342,54 @@ function Torso({ pose, body }: { pose: Pose; body: Body }) {
         fill={ink}
         strokeWidth="1"
       />
+      {pose.labCoat && <Coat />}
+    </g>
+  );
+}
+
+type FigureProps = { pose: Pose; body: Body };
+
+function Figure({ pose, body }: FigureProps) {
+  const behind = pose.profile > 0.6;
+  return (
+    <g>
+      {behind && <Arm side={-1} pose={pose} body={body} />}
+      <Leg side={-1} pose={pose} body={body} />
+      <Leg side={1} pose={pose} body={body} />
+      <Torso pose={pose} body={body} />
+      <Workbench amount={pose.bench} time={pose.clock} />
+      {!behind && <Arm side={-1} pose={pose} body={body} />}
+      <Arm side={1} pose={pose} body={body} />
+    </g>
+  );
+}
+
+// Reveal the new clothing across the same joints so the figure stays
+// planted and keeps its proportions throughout both changes.
+function Outfit({ pose, body }: FigureProps) {
+  if (pose.gym === 0 || pose.gym === 1) return <Figure pose={pose} body={body} />;
+  const y = -10 + 120 * pose.gym;
+  return (
+    <g>
+      <defs>
+        <clipPath id="gym-outfit">
+          <rect x="-60" y="-10" width="120" height={y + 10} />
+        </clipPath>
+        <clipPath id="lab-outfit">
+          <rect x="-60" y={y} width="120" height={110 - y} />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#gym-outfit)">
+        <Figure pose={pose} body={body} />
+      </g>
+      <g clipPath="url(#lab-outfit)">
+        <Figure pose={{ ...pose, labCoat: true }} body={body} />
+      </g>
+      <g transform={`translate(0 ${y})`} opacity={Math.sin(Math.PI * pose.gym)}>
+        <path d="M-39 0H39" stroke="var(--accent)" strokeWidth="4" />
+        <Sparkle x={-39} y={0} size={0.85} />
+        <Sparkle x={39} y={0} size={0.65} />
+      </g>
     </g>
   );
 }
@@ -318,21 +405,21 @@ export default function Athlete(pose: Pose) {
     shoulder: 3 * profile + 1.4 * moving + 12 * reach,
     height: torsoHeight + 5 * overhead - 6 * reach,
   };
-  const behind = profile > 0.6;
+
   return (
     <g>
       <g transform={`translate(${x} 0) scale(${direction} 1)`}>
-        {behind && <Arm side={-1} pose={pose} body={body} />}
-        <Leg side={-1} pose={pose} body={body} />
-        <Leg side={1} pose={pose} body={body} />
-        <Torso pose={pose} body={body} />
-        {!behind && <Arm side={-1} pose={pose} body={body} />}
-        <Arm side={1} pose={pose} body={body} />
+        <Outfit pose={pose} body={body} />
+        <WorkoutThought quantum={pose.quantum} robotics={pose.robotics} clock={pose.clock} />
         <Idea amount={idea} />
       </g>
       {grounded &&
+        pose.weights > 0 &&
         [-1, 1].map((side) => (
-          <g key={side} transform={`translate(${home + side * weightX} ${floor})`}>
+          <g
+            key={side}
+            transform={`translate(${home + side * weightX} ${100 - 10 * pose.weights}) scale(${pose.weights})`}
+          >
             <Dumbbell />
           </g>
         ))}
