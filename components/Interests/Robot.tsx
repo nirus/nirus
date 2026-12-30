@@ -68,24 +68,15 @@ function Arm({ side, angle, signal = 0 }: { side: number; angle: number; signal?
     <g transform={`translate(${side * 13} 50) rotate(${angle})`}>
       <path d="M0 0v13l5 8" strokeWidth="6" />
       <circle r="5" />
-      <g transform="translate(3.67 24.25)" fill="none">
-        {/* Close both tips of the existing claw into an O at full reach. */}
-        <circle
-          r="6"
-          strokeWidth="3.5"
-          pathLength="360"
-          strokeDasharray={`${260 + 100 * closed} 360`}
-          transform={`rotate(${128 - 50 * closed})`}
-        />
-        {closed > 0 && (
-          <path
-            d="M-8 9l-3 4M0 12v5M8 9l3 4"
-            opacity={closed}
-            stroke="var(--accent)"
-            strokeWidth="2.4"
-          />
-        )}
-      </g>
+      {/* The two tips meet symmetrically at the end of the claw. */}
+      <circle
+        r="6"
+        strokeWidth="3.5"
+        fill="none"
+        pathLength="360"
+        strokeDasharray={closed === 1 ? undefined : `${260 + 100 * closed} 360`}
+        transform={`translate(3.67 24.25) rotate(${140 - 50 * closed})`}
+      />
     </g>
   );
 }
