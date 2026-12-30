@@ -20,6 +20,7 @@ const gripOffset = 20;
 const weightX = halfShoulderSpan + gripOffset;
 const hangingReach = Math.sqrt((2 * armLength) ** 2 - gripOffset ** 2);
 const pickupHip = floor + torsoHeight - hangingReach;
+const shade = '#cbc9c1';
 
 function mix(start: number, end: number, amount: number) {
   return start + (end - start) * amount;
@@ -121,24 +122,48 @@ function Idea({ amount }: { amount: number }) {
   );
 }
 
-type Body = { hip: number; height: number };
+type Body = { hip: number; shoulder: number; height: number };
 type LimbProps = { side: number; pose: Pose; body: Body };
 
+// Each foot travels between two fixed ground contacts on alternate beats.
+// Tilt the shoe around the toe on push-off and around the heel on landing.
+function footPosition(side: number, pose: Pose) {
+  const { step, steps, stride, position, profile, moving } = pose;
+  const beat = Math.floor(step);
+  const phase = step - beat;
+  const swing = (beat % 2 === 0) === (side === 1);
+  const from = Math.max(0, beat - 1);
+  const to = Math.min(steps, beat + 1);
+  const progress = (1 - Math.cos(Math.PI * phase)) / 2;
+  const place = swing ? mix(from, to, progress) : Math.min(steps, beat);
+  const lift = swing ? Math.sin(Math.PI * phase) : 0;
+  const toe = swing
+    ? 21 * (1 - progress) - 12 * progress + 12 * lift
+    : 21 * Math.max(0, (phase - 0.65) / 0.35) - 12 * Math.max(0, 1 - phase / 0.23);
+  const roll = toe * moving;
+  const sole = 6 * Math.cos(roll * radians) + (roll > 0 ? 10 : -5) * Math.sin(roll * radians);
+  return {
+    x: stride * (place - position) + side * mix(stanceHalfWidth, 4, profile) * (1 - moving),
+    y: 100 - sole - 6 * lift,
+    roll,
+  };
+}
+
 function Leg({ side, pose, body }: LimbProps) {
-  const { squat } = pose;
-  const ankle = { x: side * stanceHalfWidth, y: 94 };
-  const hipX = (side * halfWaist) / 2;
+  const { profile, reach, squat } = pose;
+  const ankle = footPosition(side, pose);
+  const hipX = side * (halfWaist / 2) * (1 - profile) - 5 * reach;
   const dx = ankle.x - hipX;
   const dy = ankle.y - body.hip;
   const bend = Math.sqrt(Math.max(0, legLength ** 2 / (dx * dx + dy * dy) - 0.25));
   // Foreshorten the thighs when crouching toward the viewer.
-  const forward = side * (0.32 + 0.23 * squat);
+  const forward = mix(side * (0.32 + 0.23 * squat), 1, profile);
   const kneeX = hipX + dx / 2 + forward * dy * bend;
   const kneeY = body.hip + dy / 2 - forward * dx * bend;
   const shin = Math.atan2(kneeX - ankle.x, ankle.y - kneeY) / radians;
   const length = Math.hypot(kneeX - ankle.x, kneeY - ankle.y);
   return (
-    <g fill={paper}>
+    <g fill={side < 0 && profile > 0.6 ? shade : paper}>
       <g transform={`translate(${kneeX} ${kneeY}) rotate(${shin}) scale(1 ${length / 20})`}>
         {pose.workClothes ? (
           <path d="M-5-2H5L4 18H-4Z" fill={ink} />
@@ -148,7 +173,9 @@ function Leg({ side, pose, body }: LimbProps) {
         <path d="M-3.5 14h7" strokeWidth="1.7" />
       </g>
       <path d={`M${hipX} ${body.hip}L${kneeX} ${kneeY - 3}`} strokeWidth="13" />
-      <g transform={`translate(${ankle.x} ${ankle.y}) scale(${side} 1)`}>
+      <g
+        transform={`translate(${ankle.x} ${ankle.y}) rotate(${ankle.roll}) scale(${side < 0 && profile < 0.5 ? -1 : 1} 1)`}
+      >
         <path d="M-5-2L1-1L4-2Q5 1 9 2Q12 3 10 6H-5Z" fill={ink} strokeWidth="1.8" />
         <path d="M-4 4.5H9" stroke={paper} strokeWidth="1.25" />
       </g>
@@ -166,8 +193,8 @@ function aim(dx: number, dy: number, bendDirection: number) {
 }
 
 function armPose(side: number, pose: Pose, body: Body) {
-  const { curl, overhead, free } = pose;
-  const x = side * halfShoulderSpan;
+  const { curl, overhead, free, profile, step, moving, reach, press } = pose;
+  const x = body.shoulder + side * mix(halfShoulderSpan, -1.5, profile);
   const y = body.hip - body.height;
 
   // A wide curl clears the shoulders. Press inward only as the plates
@@ -177,8 +204,13 @@ function armPose(side: number, pose: Pose, body: Body) {
     mix(hangingReach, -11, curl) - 26 * overhead,
     side,
   );
-  let upper = mix(rack.upper, -side * 14, free);
-  let lower = mix(rack.lower, -side * 7, free);
+  const phase = Math.PI * step;
+  const swing = -side * moving * Math.cos(phase);
+  const follow = -side * moving * Math.cos(phase - 0.24);
+  const upperWalk = 5 + 23 * swing;
+  const lowerWalk = -15 + 29 * follow - 6 * Math.max(0, -swing);
+  let upper = mix(rack.upper, mix(-side * 14, upperWalk, profile), free);
+  let lower = mix(rack.lower, mix(-side * 7, lowerWalk, profile), free);
 
   if (pose.bench) {
     // Alternate between the two halves of the keyboard.
@@ -194,18 +226,30 @@ function armPose(side: number, pose: Pose, body: Body) {
     // Lift the elbow toward the robot and bring the wrist up to face level.
     upper = mix(upper, -64, pose.thumbsUp);
     lower = mix(lower, -143, pose.thumbsUp);
+  } else if (side < 0 && reach) {
+    // The free arm counterbalances the lean toward the switch.
+    upper = mix(upper, 56, reach);
+    lower = mix(lower, 26, reach);
+  } else if (reach) {
+    const target = aim(36 + 4 * press - x, 73 - y, 1);
+    upper = mix(upper, target.upper, reach);
+    lower = mix(lower, target.lower, reach);
   }
-  const wrist = 0.72 * lower;
+  const wrist = mix(
+    lower * 0.72 + 4 * moving * Math.sin(phase) * side,
+    -84,
+    reach * Math.max(0, side),
+  );
   return { x, y, upper, lower, wrist: mix(wrist * free, -5, pose.bench) };
 }
 
 function Arm(props: LimbProps) {
   const { side, pose, body } = props;
   const { x, y, upper, lower, wrist } = armPose(side, pose, body);
-
+  const far = side < 0 && pose.profile > 0.6;
   const gesture = side > 0 ? pose.thumbsUp : 0;
   return (
-    <g transform={`translate(${x} ${y}) rotate(${upper})`} fill={paper}>
+    <g transform={`translate(${x} ${y}) rotate(${upper})`} fill={far ? shade : paper}>
       <g transform={`scale(${side} ${armLength / 18})`}>
         <path d="M-6 2C-6-7 5-7 6 1Q7 5 5 8Q7 12 4 19Q1 23-4 19Q-7 13-6 8Z" />
         {pose.workClothes ? (
@@ -238,24 +282,31 @@ function Arm(props: LimbProps) {
 }
 
 function Torso({ pose, body }: { pose: Pose; body: Body }) {
-  const waist = halfWaist;
-  const chest = halfShoulderSpan + 3;
-
-  const { hip, height } = body;
+  const { profile, reach } = pose;
+  const waist = mix(halfWaist, 7.5, profile);
+  const chest = mix(halfShoulderSpan + 3, 10, profile);
+  const hipX = -5 * reach;
+  const { hip, shoulder, height } = body;
   return (
     <g transform={`translate(0 ${hip})`}>
       <path
         fill={ink}
-        d={`M${-waist} 5L${-chest} ${-height}
-        Q0 ${-height - 10} ${chest} ${-height}
-        L${waist} 5L0 8Z`}
+        d={`M${hipX - waist} 5L${shoulder - chest} ${-height}
+        Q${shoulder} ${-height - 10} ${shoulder + chest} ${-height}
+        L${hipX + waist} 5L${hipX} 8Z`}
       />
-      <g transform={`translate(0 ${23 - height})`}>
-        <Head profile={Math.max(pose.thumbsUp, pose.bench)} />
-        <path d="M-7-8h4a5.8 5.8 0 1 1 6 0h4" fill="none" stroke={paper} strokeWidth="2.2" />
+      <g transform={`translate(${shoulder} ${23 - height}) rotate(${reach * 20})`}>
+        <Head profile={Math.max(profile, pose.thumbsUp, pose.bench)} />
+        <path
+          transform={`translate(${profile * 8} 0) scale(${1 - profile} 1)`}
+          d="M-7-8h4a5.8 5.8 0 1 1 6 0h4"
+          fill="none"
+          stroke={paper}
+          strokeWidth="2.2"
+        />
       </g>
       <rect
-        x={-waist - 1}
+        x={hipX - waist - 1}
         y="-5"
         width={2 * waist + 2}
         height="6"
@@ -263,7 +314,15 @@ function Torso({ pose, body }: { pose: Pose; body: Body }) {
         fill={pose.workClothes ? ink : 'var(--accent)'}
         strokeWidth="1.5"
       />
-      <rect x="-3" y="-5" width="6" height="6" rx="1" fill={ink} strokeWidth="1" />
+      <rect
+        x={hipX + 8 * profile - 3}
+        y="-5"
+        width="6"
+        height="6"
+        rx="1"
+        fill={ink}
+        strokeWidth="1"
+      />
     </g>
   );
 }
@@ -271,14 +330,16 @@ function Torso({ pose, body }: { pose: Pose; body: Body }) {
 type FigureProps = { pose: Pose; body: Body };
 
 function Figure({ pose, body }: FigureProps) {
+  const behind = pose.profile > 0.6;
   return (
     <g>
+      {behind && <Arm side={-1} pose={pose} body={body} />}
       <Leg side={-1} pose={pose} body={body} />
       <Leg side={1} pose={pose} body={body} />
       <Torso pose={pose} body={body} />
       <Workstation amount={pose.bench} time={pose.clock} />
       <Arm side={1} pose={pose} body={body} />
-      <Arm side={-1} pose={pose} body={body} />
+      {!behind && <Arm side={-1} pose={pose} body={body} />}
     </g>
   );
 }
@@ -314,14 +375,20 @@ function Outfit({ pose, body }: FigureProps) {
 }
 
 export default function Athlete(pose: Pose) {
-  const { home, squat, idea, grounded, overhead } = pose;
+  const { home, x, direction, step, moving, reach, squat, idea, grounded, profile, overhead } =
+    pose;
   const body = {
-    hip: mix(standingHip, pickupHip, squat),
-    height: torsoHeight + 5 * overhead,
+    hip:
+      mix(standingHip, pickupHip, squat) +
+      18 * reach +
+      moving * (1.3 * Math.cos(2 * Math.PI * (step - 0.1)) - 0.3),
+    shoulder: 3 * profile + 1.4 * moving + 12 * reach,
+    height: torsoHeight + 5 * overhead - 6 * reach,
   };
+
   return (
     <g>
-      <g transform={`translate(${home} 0)`}>
+      <g transform={`translate(${x} 0) scale(${direction} 1)`}>
         <Outfit pose={pose} body={body} />
         <WorkoutThought ai={pose.ai} robotics={pose.robotics} clock={pose.clock} />
         <Idea amount={idea} />

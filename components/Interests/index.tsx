@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Athlete, { ideaText } from './Athlete';
 import Robot from './Robot';
+import LaunchButton from './LaunchButton';
 import { sequence } from './sequence';
 import style from './style.module.scss';
 
@@ -9,7 +10,7 @@ export default function Interests({ paused }: { paused: boolean }) {
   const [width, setWidth] = useState(624);
   const [time, setTime] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const { robot, athlete } = sequence(reducedMotion ? 7.75 : time, width);
+  const { robot, athlete, launcher } = sequence(reducedMotion ? 7.75 : time, width);
 
   // Keep the illustrated figures at a fixed height as the walking path grows.
   useEffect(() => {
@@ -68,8 +69,9 @@ export default function Interests({ paused }: { paused: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       role="img"
-      aria-label={`Niranjan types at a computer as a robotic arm builds a little robot. He changes into gym gear and thinks about AI and robotics while lifting. At the summit, Niranjan gives a thumbs-up as the robot nods and closes its claw into an OK circle. He resumes lifting as the robot flies into space. He sets down his weights and thinks “${ideaText}”`}
+      aria-label={`Niranjan types at a computer as a robotic arm builds a little robot. He changes into gym gear and thinks about AI and robotics while lifting. At the summit, Niranjan gives a thumbs-up as the robot nods and closes its claw into an OK circle. Niranjan walks over and presses the launch button. The robot flies into a spiral galaxy and Niranjan thinks “${ideaText}”`}
     >
+      <LaunchButton {...launcher} />
       <Athlete {...athlete} />
       <g transform={`translate(${robot.x} 0)`}>
         <Robot {...robot} />

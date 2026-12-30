@@ -2,7 +2,7 @@ import Sparkle from './Sparkle';
 
 const stars = [
   [-166, 12],
-  [-143, -19],
+  [-143, 26],
   [-127, 49],
   [-105, 5],
   [-71, -31],
@@ -13,6 +13,27 @@ const stars = [
   [119, 53],
   [97, 16],
 ];
+
+function Galaxy({ time, flight }: { time: number; flight: number }) {
+  const arrival = Math.max(0, (flight - 0.89) / 0.11);
+  return (
+    <g transform="translate(-151 -22)">
+      <g transform="rotate(-18) scale(1 .47)">
+        <g transform={`rotate(${-time * 27})`} fill="none" strokeWidth="3.8">
+          {[0, 180].map((angle) => (
+            <g key={angle} transform={`rotate(${angle})`}>
+              <path d="M1 1C-7-13 18-17 23-2C30 19 1 36-26 20" />
+              <path d="M27-7C23-27-4-34-24-25" strokeWidth="2.4" strokeDasharray="1 6" />
+              <circle cx="34" cy="5" r="2" fill="#181817" stroke="none" />
+            </g>
+          ))}
+        </g>
+      </g>
+      <circle r="5" fill="var(--accent)" strokeWidth="2" />
+      <Sparkle x={0} y={0} size={1.42 * arrival} />
+    </g>
+  );
+}
 
 export function Space({ amount, flight, time }: { amount: number; flight: number; time: number }) {
   if (!amount) return null;
@@ -36,7 +57,7 @@ export function Space({ amount, flight, time }: { amount: number; flight: number
           strokeWidth="2"
         />
       </g>
-      <Sparkle x={-151} y={-22} size={1.42 * Math.max(0, (flight - 0.89) / 0.11)} />
+      <Galaxy time={time} flight={flight} />
     </g>
   );
 }
