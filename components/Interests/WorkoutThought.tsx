@@ -2,20 +2,28 @@ import type { sequence } from './sequence';
 
 const ink = '#181817';
 
-function Atom({ time }: { time: number }) {
+function NeuralNetwork({ time }: { time: number }) {
+  const pulse = (Math.sin(time * 5) + 1) / 2;
   return (
-    <g strokeWidth="1.9" fill="none">
-      {[-60, 0, 60].map((angle) => (
-        <ellipse key={angle} rx="19" ry="7" transform={`rotate(${angle})`} />
+    <g strokeWidth="2">
+      <path d="M-15-9L0 0L-15 9M-15-9L0-13L15 0L0 13L-15 9M0 0H15" fill="none" />
+      {[
+        [-15, -9],
+        [-15, 9],
+        [0, -13],
+        [0, 0],
+        [0, 13],
+        [15, 0],
+      ].map(([x, y]) => (
+        <circle
+          key={x + ',' + y}
+          cx={x}
+          cy={y}
+          r={x === 15 ? 4 + pulse : 3.6}
+          fill={x === 15 ? 'var(--accent)' : '#fffefa'}
+        />
       ))}
-      <circle r="4" fill="var(--accent)" stroke="none" />
-      <circle
-        transform="rotate(-60)"
-        cx={19 * Math.cos(time * 4)}
-        cy={7 * Math.sin(time * 4)}
-        r="3.3"
-        fill="var(--accent)"
-      />
+      <circle cx={15 * pulse} r="2.6" stroke="none" fill="var(--accent)" />
     </g>
   );
 }
@@ -32,35 +40,34 @@ function RobotSketch({ time }: { time: number }) {
   );
 }
 
-type Props = Pick<ReturnType<typeof sequence>['athlete'], 'quantum' | 'robotics' | 'clock'>;
+type Props = Pick<ReturnType<typeof sequence>['athlete'], 'ai' | 'robotics' | 'clock'>;
 
-export default function WorkoutThought({ quantum, robotics, clock }: Props) {
-  const amount = quantum + robotics;
+export default function WorkoutThought({ ai, robotics, clock }: Props) {
+  const amount = ai + robotics;
   if (!amount) return null;
+  const side = ai ? 1 : -1;
   return (
-    <g transform={`translate(78 -14) scale(${0.85 + 0.15 * amount})`} opacity={amount}>
-      <circle cx="-14" cy="27" r="2" fill={ink} />
-      <circle cx="-6" cy="18" r="4" />
+    <g transform={`translate(${side * 101} -15) scale(${0.75 + 0.12 * amount})`} opacity={amount}>
+      <circle cx={-50 * side} cy="36" r="2" fill={ink} />
+      <circle cx={-43 * side} cy="28" r="3.5" />
       <path
-        d="M12 14C-3 10-3-10 10-15Q18-31 38-23Q54-34 71-23Q86-33 105-22
-        Q124-30 135-16C154-17 159 9 143 15Q136 30 116 22Q99 32 84 23
-        Q67 34 51 24Q35 33 25 22Q16 23 12 14Z"
+        d="M-39 16Q-56 4-44-11Q-45-28-28-29Q-17-44 0-35Q18-44 28-29
+        Q48-28 44-10Q57 6 41 17Q39 34 21 32Q8 42-4 34Q-24 43-31 31Q-43 29-39 16Z"
         strokeWidth="2.2"
       />
-      <g transform="translate(29 0)">
-        {quantum ? <Atom time={clock} /> : <RobotSketch time={clock} />}
+      <g transform="translate(0 -11)">
+        {ai ? <NeuralNetwork time={clock} /> : <RobotSketch time={clock} />}
       </g>
       <text
-        x="95"
-        y="6"
+        y="23"
         textAnchor="middle"
         fill={ink}
         stroke="none"
         fontFamily="Arial, sans-serif"
         fontWeight="bold"
-        fontSize="18"
+        fontSize={ai ? 20 : 16}
       >
-        {quantum ? 'Quantum' : 'Robotics'}
+        {ai ? 'AI' : 'Robotics'}
       </text>
     </g>
   );

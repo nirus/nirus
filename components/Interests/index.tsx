@@ -10,7 +10,7 @@ export default function Interests({ paused }: { paused: boolean }) {
   const [width, setWidth] = useState(624);
   const [time, setTime] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const { robot, lights, athlete, press } = sequence(reducedMotion ? 7.1 : time, width);
+  const { robot, lights, athlete, press } = sequence(reducedMotion ? 7.75 : time, width);
 
   // Keep the illustrated figures at a fixed height as the walking path grows.
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function Interests({ paused }: { paused: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       role="img"
-      aria-label={`Niranjan runs a lab experiment, changes into gym gear and thinks about quantum physics and robotics while lifting weights. He presses a switch to start the robot’s climb. At the summit, the robot says “Hey, we won!” Niranjan gives a thumbs-up, the robot nods and signals OK, and Niranjan thinks “${ideaText}”`}
+      aria-label={`Niranjan types at a computer while a robotic arm installs a chip on a circuit board behind him. He changes into gym gear and thinks about AI and robotics while lifting weights. He presses a switch to start the robot’s climb. At the summit, the robot says “Hey, we won!” Niranjan gives a thumbs-up, the robot nods and signals OK, and Niranjan thinks “${ideaText}”`}
     >
       <Athlete {...athlete} />
       <g transform={`translate(${width / 2} 0)`}>
