@@ -5,7 +5,10 @@ import type { sequence } from './sequence';
 const ink = '#181817';
 const paper = '#fffefa';
 const radians = Math.PI / 180;
-const armLength = 18;
+const armLength = 19.5;
+const legLength = 23;
+const torsoHeight = 26;
+const standingHip = 50;
 const floor = 90;
 // Measure the standing pose from the body's centerline.
 const halfShoulderSpan = 16;
@@ -13,8 +16,8 @@ const halfWaist = 11;
 const stanceHalfWidth = 10;
 const gripOffset = 20;
 const weightX = halfShoulderSpan + gripOffset;
-const rackY = 21;
-const pickupHip = floor + 23 - Math.sqrt((2 * armLength) ** 2 - gripOffset ** 2);
+const hangingReach = Math.sqrt((2 * armLength) ** 2 - gripOffset ** 2);
+const pickupHip = floor + torsoHeight - hangingReach;
 const shade = '#cbc9c1';
 
 function mix(start: number, end: number, amount: number) {
@@ -150,7 +153,7 @@ function Leg({ side, pose, body }: LimbProps) {
   const hipX = side * (halfWaist / 2) * (1 - profile) - 5 * reach;
   const dx = ankle.x - hipX;
   const dy = ankle.y - body.hip;
-  const bend = Math.sqrt(Math.max(0, 20.5 ** 2 / (dx * dx + dy * dy) - 0.25));
+  const bend = Math.sqrt(Math.max(0, legLength ** 2 / (dx * dx + dy * dy) - 0.25));
   // Foreshorten the thighs when crouching toward the viewer.
   const forward = mix(side * (0.32 + 0.23 * squat), 1, profile);
   const kneeX = hipX + dx / 2 + forward * dy * bend;
@@ -192,7 +195,7 @@ function armPose(side: number, pose: Pose, body: Body) {
   // pass above the head, keeping the handles level through the lift.
   const rack = aim(
     side * (gripOffset + 9 * Math.sin(Math.PI * curl) - 10 * overhead ** 2),
-    mix(floor - pickupHip, rackY - 55, curl) - 28 * overhead + body.height,
+    mix(hangingReach, -11, curl) - 26 * overhead,
     side,
   );
   const phase = Math.PI * step;
@@ -231,13 +234,15 @@ function Arm(props: LimbProps) {
   const gesture = side > 0 ? pose.thumbsUp : 0;
   return (
     <g transform={`translate(${x} ${y}) rotate(${upper})`} fill={far ? shade : paper}>
-      <g transform={`scale(${side} 1)`}>
+      <g transform={`scale(${side} ${armLength / 18})`}>
         <path d="M-6 2C-6-7 5-7 6 1Q7 5 5 8Q7 12 4 19Q1 23-4 19Q-7 13-6 8Z" />
         <path d="M1 8Q4 8 5 6" strokeWidth="1.5" fill="none" />
       </g>
       <g transform={`translate(0 ${armLength}) rotate(${lower - upper})`}>
-        <path d="M-4-1Q-7 2-4 11L-3 17H3L5 6Q6 1 4-1" />
-        <path d="M-3.5 13h7" strokeWidth="3" />
+        <g transform={`scale(1 ${armLength / 18})`}>
+          <path d="M-4-1Q-7 2-4 11L-3 17H3L5 6Q6 1 4-1" />
+          <path d="M-3.5 13h7" strokeWidth="3" />
+        </g>
         <g transform={`translate(0 ${armLength}) rotate(${wrist * (1 - gesture) - lower})`}>
           {!pose.grounded && <Dumbbell />}
           {gesture > 0.55 ? (
@@ -307,12 +312,11 @@ export default function Athlete(pose: Pose) {
     pose;
   const body = {
     hip:
-      55 +
-      (pickupHip - 55) * squat +
-      15 * reach +
+      mix(standingHip, pickupHip, squat) +
+      18 * reach +
       moving * (1.3 * Math.cos(2 * Math.PI * (step - 0.1)) - 0.3),
     shoulder: 3 * profile + 1.4 * moving + 12 * reach,
-    height: 23 + 5 * overhead - 6 * reach,
+    height: torsoHeight + 5 * overhead - 6 * reach,
   };
   const behind = profile > 0.6;
   return (
