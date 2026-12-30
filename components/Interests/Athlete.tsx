@@ -7,8 +7,10 @@ const paper = '#fffefa';
 const radians = Math.PI / 180;
 const armLength = 18;
 const floor = 90;
-// Keep the same reach from each shoulder to its dumbbell as the stance widens.
+// Measure the standing pose from the body's centerline.
 const halfShoulderSpan = 16;
+const halfWaist = 11;
+const stanceHalfWidth = 10;
 const gripOffset = 20;
 const weightX = halfShoulderSpan + gripOffset;
 const rackY = 21;
@@ -136,7 +138,7 @@ function footPosition(side: number, pose: Pose) {
   const roll = toe * moving;
   const sole = 6 * Math.cos(roll * radians) + (roll > 0 ? 10 : -5) * Math.sin(roll * radians);
   return {
-    x: stride * (place - position) + side * mix(12, 4, profile) * (1 - moving),
+    x: stride * (place - position) + side * mix(stanceHalfWidth, 4, profile) * (1 - moving),
     y: 100 - sole - 6 * lift,
     roll,
   };
@@ -145,7 +147,7 @@ function footPosition(side: number, pose: Pose) {
 function Leg({ side, pose, body }: LimbProps) {
   const { profile, reach, squat } = pose;
   const ankle = footPosition(side, pose);
-  const hipX = side * 7 * (1 - profile) - 5 * reach;
+  const hipX = side * (halfWaist / 2) * (1 - profile) - 5 * reach;
   const dx = ankle.x - hipX;
   const dy = ankle.y - body.hip;
   const bend = Math.sqrt(Math.max(0, 20.5 ** 2 / (dx * dx + dy * dy) - 0.25));
@@ -256,7 +258,7 @@ function Arm(props: LimbProps) {
 
 function Torso({ pose, body }: { pose: Pose; body: Body }) {
   const { profile, reach } = pose;
-  const waist = mix(13, 8, profile);
+  const waist = mix(halfWaist, 7.5, profile);
   const chest = mix(halfShoulderSpan + 3, 10, profile);
   const hipX = -5 * reach;
   const { hip, shoulder, height } = body;
