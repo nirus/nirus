@@ -34,7 +34,10 @@ export default function Desk() {
                 systems.
               </p>
               <p>I love lifting heavy weights at the gym and tinkering with circuits and code.</p>
-              <p>To me, Ganapathi is a quiet, living energy.</p>
+              <p>
+                To me, <a href="https://en.wikipedia.org/wiki/Ganesha">Ganapathi</a> is a quiet,
+                living energy.
+              </p>
               <p className={style.current}>
                 I run <a href={labs}>Nirus Labs</a> and write at <a href={blog}>CoderRocks</a>.
               </p>
