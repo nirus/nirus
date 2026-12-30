@@ -62,33 +62,30 @@ function Leg({ step, hip, stance, back = false }: LegProps) {
   );
 }
 
-// Keep the two curved jaws attached to the wrist. The lower jaw curls
-// inward while the other pivots upright, following the lifter's thumb.
-function Claw({ angle, signal }: { angle: number; signal: number }) {
-  const fold = Math.max(0, (signal - 0.55) / 0.45);
-  return (
-    <g transform={`translate(3.67 24.25) rotate(${-90 + (90 - angle) * fold})`}>
-      <g fill="none" strokeWidth="3.6">
-        <path d={`M6 0Q${6 - 2 * fold} ${-9 + 5 * fold} ${-4 + 5 * fold} ${-4 - 8 * fold}`} />
-        <path
-          d={`M6 0Q6 9 ${-4 - 2 * fold} ${4 - fold}
-          q${-3 * fold} ${-6 * fold} ${2 * fold} ${-6 * fold}h${5 * fold}`}
-        />
-      </g>
-      <g opacity={fold}>
-        <circle cx="2" r="2.4" fill="var(--accent)" strokeWidth="1.5" />
-        <path d="M-10-8l-3-3M-4-13l-1-4M7-12l3-3" stroke="var(--accent)" strokeWidth="2" />
-      </g>
-    </g>
-  );
-}
-
 function Arm({ side, angle, signal = 0 }: { side: number; angle: number; signal?: number }) {
+  const closed = Math.max(0, 2 * signal - 1);
   return (
     <g transform={`translate(${side * 13} 50) rotate(${angle})`}>
       <path d="M0 0v13l5 8" strokeWidth="6" />
       <circle r="5" />
-      <Claw angle={angle} signal={signal} />
+      <g transform="translate(3.67 24.25)" fill="none">
+        {/* Close both tips of the existing claw into an O at full reach. */}
+        <circle
+          r="6"
+          strokeWidth="3.5"
+          pathLength="360"
+          strokeDasharray={`${260 + 100 * closed} 360`}
+          transform={`rotate(${128 - 50 * closed})`}
+        />
+        {closed > 0 && (
+          <path
+            d="M-8 9l-3 4M0 12v5M8 9l3 4"
+            opacity={closed}
+            stroke="var(--accent)"
+            strokeWidth="2.4"
+          />
+        )}
+      </g>
     </g>
   );
 }
@@ -206,7 +203,7 @@ export default function Robot({
           </g>
           <Arm
             side={-1}
-            angle={-swing + 28 * stance + 104 * raised + 79 * signal}
+            angle={-swing + 28 * stance + 104 * raised + 82 * signal}
             signal={signal}
           />
         </g>
