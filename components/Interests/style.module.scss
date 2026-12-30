@@ -1,0 +1,9 @@
+.scene {
+  width: 100%;
+  height: var(--scene-height);
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  overflow: visible;
+  pointer-events: none;
+}
