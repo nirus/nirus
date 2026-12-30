@@ -49,9 +49,9 @@ function crouch(offset: number) {
 
 export function sequence(time: number, width: number) {
   const home = width * 0.25;
-  // At full reach the fingertips are 42 units ahead of the feet.
+  // Stop with the button under the outstretched hand.
   const buttonX = width / 2;
-  const distance = buttonX - 23 - 42 - home;
+  const distance = buttonX - 46 - home;
   const steps = Math.max(3, Math.round(distance / 31));
   const stride = distance / steps;
   const travel = (steps + 1) * stepTime;

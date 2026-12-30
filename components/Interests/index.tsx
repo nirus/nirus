@@ -69,7 +69,7 @@ export default function Interests({ paused }: { paused: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       role="img"
-      aria-label={`Niranjan types at a computer as a robotic arm builds a little robot. He changes into gym gear and thinks about AI and robotics while lifting. At the summit, Niranjan gives a thumbs-up as the robot nods and closes its claw into an OK circle. Niranjan walks over and presses the launch button. The robot flies into a spiral galaxy and Niranjan thinks “${ideaText}”`}
+      aria-label={`Niranjan types at a computer as a robotic arm builds a little robot. He changes into gym gear and thinks about AI and robotics while lifting. At the summit, the robot says “I’m ready.” Niranjan gives a thumbs-up as the robot nods and closes its claw into an OK circle. Niranjan walks over and presses the launch button. The robot flies into a spiral galaxy and Niranjan thinks “${ideaText}”`}
     >
       <LaunchButton {...launcher} />
       <Athlete {...athlete} />

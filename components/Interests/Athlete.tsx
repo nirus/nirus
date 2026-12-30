@@ -77,7 +77,7 @@ function Head({ profile }: { profile: number }) {
   );
 }
 
-export const ideaText = 'Let’s build what’s next!';
+export const ideaText = 'Let’s build the next big thing!';
 
 function Idea({ amount }: { amount: number }) {
   if (!amount) return null;
@@ -86,6 +86,7 @@ function Idea({ amount }: { amount: number }) {
       <circle cx="-19" cy="21" r="2" fill={ink} />
       <circle cx="-9" cy="15" r="4" />
       <path
+        transform="scale(1.2 1)"
         d="M14 16C-5 14-4-12 13-14
            Q20-28 41-21Q55-34 75-23Q94-35 115-23
            Q137-34 155-22Q176-32 192-19Q215-25 218-10
@@ -94,10 +95,10 @@ function Idea({ amount }: { amount: number }) {
         strokeWidth="2.2"
       />
       <Sparkle x={-9} y={-13} size={0.75 * amount} />
-      <Sparkle x={243} y={-9} size={amount} />
-      <Sparkle x={254} y={7} size={0.6 * amount ** 2} />
+      <Sparkle x={288} y={-9} size={amount} />
+      <Sparkle x={299} y={7} size={0.6 * amount ** 2} />
       <text
-        x="132"
+        x="155"
         y="5.5"
         fill={ink}
         stroke="none"
@@ -228,16 +229,25 @@ function armPose(side: number, pose: Pose, body: Body) {
     lower = mix(lower, -143, pose.thumbsUp);
   } else if (side < 0 && reach) {
     // The free arm counterbalances the lean toward the switch.
-    upper = mix(upper, 56, reach);
-    lower = mix(lower, 26, reach);
+    upper = mix(upper, 31, reach);
+    lower = mix(lower, 12, reach);
   } else if (reach) {
-    const target = aim(36 + 4 * press - x, 73 - y, 1);
-    upper = mix(upper, target.upper, reach);
-    lower = mix(lower, target.lower, reach);
+    // Raise the hand before moving it over the rim. Use the resting
+    // arm angles as the starting point so the reach blends into the walk.
+    const arc = Math.sin(Math.PI * reach);
+    const restX = -armLength * (Math.sin(upper * radians) + Math.sin(lower * radians));
+    const restY = armLength * (Math.cos(upper * radians) + Math.cos(lower * radians));
+    const target = aim(
+      mix(restX, 46 - x, reach) - 5 * arc,
+      mix(restY, 35 + 5 * press - y, reach) - 19 * arc,
+      1,
+    );
+    upper = target.upper;
+    lower = target.lower;
   }
   const wrist = mix(
     lower * 0.72 + 4 * moving * Math.sin(phase) * side,
-    -84,
+    -87,
     reach * Math.max(0, side),
   );
   return { x, y, upper, lower, wrist: mix(wrist * free, -5, pose.bench) };
@@ -380,10 +390,10 @@ export default function Athlete(pose: Pose) {
   const body = {
     hip:
       mix(standingHip, pickupHip, squat) +
-      18 * reach +
+      4 * reach +
       moving * (1.3 * Math.cos(2 * Math.PI * (step - 0.1)) - 0.3),
-    shoulder: 3 * profile + 1.4 * moving + 12 * reach,
-    height: torsoHeight + 5 * overhead - 6 * reach,
+    shoulder: 3 * profile + 1.4 * moving + 10 * reach,
+    height: torsoHeight + 5 * overhead - 3 * reach,
   };
 
   return (

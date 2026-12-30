@@ -120,7 +120,7 @@ function Speech({ opacity }: { opacity: number }) {
         fill={ink}
         stroke="none"
       >
-        Hey, we did it!
+        I’m ready.
       </text>
     </g>
   );
