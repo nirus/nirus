@@ -7,9 +7,12 @@ const paper = '#fffefa';
 const radians = Math.PI / 180;
 const armLength = 18;
 const floor = 90;
-const weightX = 33;
+// Keep the same reach from each shoulder to its dumbbell as the stance widens.
+const halfShoulderSpan = 16;
+const gripOffset = 20;
+const weightX = halfShoulderSpan + gripOffset;
 const rackY = 21;
-const pickupHip = floor + 23 - Math.sqrt((2 * armLength) ** 2 - (weightX - 13) ** 2);
+const pickupHip = floor + 23 - Math.sqrt((2 * armLength) ** 2 - gripOffset ** 2);
 const shade = '#cbc9c1';
 
 function mix(start: number, end: number, amount: number) {
@@ -180,13 +183,13 @@ function aim(dx: number, dy: number, bendDirection: number) {
 
 function armPose(side: number, pose: Pose, body: Body) {
   const { curl, overhead, free, profile, step, moving, reach, press } = pose;
-  const x = body.shoulder + side * mix(13, -1.5, profile);
+  const x = body.shoulder + side * mix(halfShoulderSpan, -1.5, profile);
   const y = body.hip - body.height;
 
   // A wide curl clears the shoulders. Press inward only as the plates
   // pass above the head, keeping the handles level through the lift.
   const rack = aim(
-    side * (weightX - 13 + 9 * Math.sin(Math.PI * curl) - 10 * overhead ** 2),
+    side * (gripOffset + 9 * Math.sin(Math.PI * curl) - 10 * overhead ** 2),
     mix(floor - pickupHip, rackY - 55, curl) - 28 * overhead + body.height,
     side,
   );
@@ -226,8 +229,10 @@ function Arm(props: LimbProps) {
   const gesture = side > 0 ? pose.thumbsUp : 0;
   return (
     <g transform={`translate(${x} ${y}) rotate(${upper})`} fill={far ? shade : paper}>
-      <path d="M-6 2C-6-7 5-7 6 1Q7 5 5 8Q7 12 4 19Q1 23-4 19Q-7 13-6 8Z" />
-      <path d="M1 8Q4 8 5 6" strokeWidth="1.5" fill="none" />
+      <g transform={`scale(${side} 1)`}>
+        <path d="M-6 2C-6-7 5-7 6 1Q7 5 5 8Q7 12 4 19Q1 23-4 19Q-7 13-6 8Z" />
+        <path d="M1 8Q4 8 5 6" strokeWidth="1.5" fill="none" />
+      </g>
       <g transform={`translate(0 ${armLength}) rotate(${lower - upper})`}>
         <path d="M-4-1Q-7 2-4 11L-3 17H3L5 6Q6 1 4-1" />
         <path d="M-3.5 13h7" strokeWidth="3" />
@@ -252,7 +257,7 @@ function Arm(props: LimbProps) {
 function Torso({ pose, body }: { pose: Pose; body: Body }) {
   const { profile, reach } = pose;
   const waist = mix(13, 8, profile);
-  const chest = mix(16, 10, profile);
+  const chest = mix(halfShoulderSpan + 3, 10, profile);
   const hipX = -5 * reach;
   const { hip, shoulder, height } = body;
   return (
